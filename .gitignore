@@ -1,0 +1,30 @@
+# Node / Next
+node_modules/
+npm-debug.log*
+pnpm-lock.yaml
+yarn.lock
+.next/
+out/
+dist/
+coverage/
+
+# Prisma
+prisma/generated/
+generated/
+
+# Env & secrets
+.env
+.env.*
+!/frontend/.env.example
+!/backend/.env.example
+
+# Docker/Volumes
+db_data/
+*.pid
+*.log
+
+# OS/Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
