@@ -1,49 +1,84 @@
-
 services:
   nginx:
-    build:
-      context: ./nginx
-    image: zsutthirak/project:nginx-v1
+    image: zsutthirak/project:nginx-v3
     ports:
       - "80:80"
     depends_on:
       - frontend
       - backend
+
   db:
-    image: postgres:16
+    image: postgres:17
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: mydb
+      POSTGRES_PASSWORD: 182529zx
+      POSTGRES_DB: projectdb
     volumes:
       - db_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d mydb"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d projectdb"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  rabbit:
+    image: rabbitmq:3.13-management
+    container_name: project-rabbit
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: student
+      RABBITMQ_DEFAULT_PASS: student
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    command: >
+      bash -c "
+        rabbitmq-plugins enable --offline rabbitmq_prometheus &&
+        rabbitmq-server
+      "
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  plugin:
+    build: ./plugin
+    environment:
+      - RABBITMQ_URL=amqp://student:student@rabbit:5672
+      - RABBITMQ_QUEUE=counter_events
+      - RABBITMQ_CONFIG_QUEUE=algo_updates   
+      - ALGO_VERSION=P2                      
+    depends_on:
+      rabbit:
+        condition: service_healthy
+    restart: always
+
   backend:
     build: ./backend
     restart: always
-    env_file:
-    - ./backend/.env.docker
     environment:
       FRONTEND_ORIGIN: http://localhost:3000
+      DATABASE_URL: postgresql://postgres:182529zx@db:5432/projectdb?schema=public
+      RABBITMQ_URL: amqp://student:student@rabbit:5672
+      RABBITMQ_QUEUE: counter_events
+      RABBITMQ_CONFIG_QUEUE: algo_updates
     depends_on:
       db:
+        condition: service_healthy
+      rabbit:
         condition: service_healthy
     ports:
       - "3001:3001"
 
   frontend:
-    build: ./frontend
+    image: zsutthirak/project:frontend-v3
     restart: always
-    env_file:
-      - ./frontend/.env.local
+    environment:
+      NEXT_PUBLIC_API_URL: http://backend:3001
     depends_on:
       - backend
     ports:

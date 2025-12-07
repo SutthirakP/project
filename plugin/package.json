@@ -1,0 +1,9 @@
+{
+  "name": "click-plugin",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.js",
+  "dependencies": {
+    "amqplib": "^0.10.3"
+  }
+}
